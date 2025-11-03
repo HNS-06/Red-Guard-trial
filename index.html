@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Onion Storage — Smart Monitor</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Light theme variables */
+      --bg-light: #f8fafc;
+      --card-light: #ffffff;
+      --text-light: #1e293b;
+      --text-muted-light: #64748b;
+      --accent-light: #06b6d4;
+      --accent-secondary-light: #8b5cf6;
+      --border-light: #e2e8f0;
+      --success-light: #10b981;
+      --danger-light: #ef4444;
+      --glass-light: rgba(255, 255, 255, 0.7);
+      
+      /* Dark theme variables */
+      --bg-dark: #0f1724;
+      --card-dark: #0b1220;
+      --text-dark: #e6eef6;
+      --text-muted-dark: #94a3b8;
+      --accent-dark: #06b6d4;
+      --accent-secondary-dark: #8b5cf6;
+      --border-dark: rgba(255, 255, 255, 0.08);
+      --success-dark: #34d399;
+      --danger-dark: #fb7185;
+      --glass-dark: rgba(255, 255, 255, 0.04);
+      
+      /* Current theme defaults (dark mode) */
+      --bg: var(--bg-dark);
+      --card: var(--card-dark);
+      --text: var(--text-dark);
+      --text-muted: var(--text-muted-dark);
+      --accent: var(--accent-dark);
+      --accent-secondary: var(--accent-secondary-dark);
+      --border: var(--border-dark);
+      --success: var(--success-dark);
+      --danger: var(--danger-dark);
+      --glass: var(--glass-dark);
+    }
+
+    [data-theme="light"] {
+      --bg: var(--bg-light);
+      --card: var(--card-light);
+      --text: var(--text-light);
+      --text-muted: var(--text-muted-light);
+      --accent: var(--accent-light);
+      --accent-secondary: var(--accent-secondary-light);
+      --border: var(--border-light);
+      --success: var(--success-light);
+      --danger: var(--danger-light);
+      --glass: var(--glass-light);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.25);
+    }
+
+    .logo i {
+      color: white;
+      font-size: 20px;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .theme-toggle {
+      width: 44px;
+      height: 24px;
+      border-radius: 12px;
+      background: var(--border);
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 0 3px;
+      transition: background 0.3s ease;
+    }
+
+    .theme-toggle::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      transition: transform 0.3s ease;
+      transform: translateX(0);
+    }
+
+    [data-theme="light"] .theme-toggle::before {
+      transform: translateX(20px);
+    }
+
+    .theme-toggle i {
+      font-size: 14px;
+      z-index: 1;
+    }
+
+    .theme-toggle .light-icon {
+      color: var(--text);
+    }
+
+    .theme-toggle .dark-icon {
+      color: var(--text-muted);
+    }
+
+    [data-theme="light"] .theme-toggle .light-icon {
+      color: var(--text-muted);
+    }
+
+    [data-theme="light"] .theme-toggle .dark-icon {
+      color: var(--text);
+    }
+
+    .ip-input-container {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      transition: all 0.3s ease;
+    }
+
+    .ip-input-container:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+    }
+
+    .ip-input-container i {
+      color: var(--text-muted);
+      font-size: 18px;
+    }
+
+    .input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      outline: none;
+      width: 140px;
+    }
+
+    .input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      color: white;
+      box-shadow: 0 4px 8px rgba(6, 182, 212, 0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(6, 182, 212, 0.25);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: var(--glass);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--card);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+    }
+
+    @media (max-width: 968px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: var(--glass);
+      font-size: 14px;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .led.connected {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    .led.disconnected {
+      background: var(--danger);
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .gauges-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .gauges-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .gauge {
+      background: var(--glass);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.3s ease;
+    }
+
+    .gauge:hover {
+      transform: translateY(-5px);
+    }
+
+    .gauge h3 {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .value {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .gauge-info {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .fan-control {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .fan-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chart-container {
+      height: 260px;
+      margin-top: 16px;
+    }
+
+    .storage-preview {
+      height: 240px;
+      border-radius: 16px;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .onion-illustration {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .onion {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f97316, #f59e0b);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.2);
+      animation: float 4s ease-in-out infinite;
+      position: relative;
+    }
+
+    .onion::after {
+      content: '';
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0); }
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mode-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-mode {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .btn-mode.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      color: white;
+      box-shadow: 0 4px 8px rgba(6, 182, 212, 0.2);
+    }
+
+    .status-update {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .info-card {
+      margin-top: 16px;
+    }
+
+    .info-card ul {
+      padding-left: 20px;
+      margin-top: 8px;
+    }
+
+    .info-card li {
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    footer {
+      margin-top: 20px;
+      text-align: right;
+      color: var(--text-muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .refresh-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top: 2px solid var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Toast notifications */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.3s ease, fadeOut 0.5s ease 2.5s forwards;
+      border-left: 4px solid var(--accent);
+    }
+
+    .toast.error {
+      border-left-color: var(--danger);
+    }
+
+    .toast.success {
+      border-left-color: var(--success);
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(100px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    /* Animations for values changing */
+    @keyframes highlight {
+      0% { background-position: 0% 0%; }
+      50% { background-position: 100% 0%; }
+      100% { background-position: 0% 0%; }
+    }
+
+    .value-change {
+      animation: highlight 1s ease;
+      background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(6, 182, 212, 0.2) 50%, 
+                transparent 100%);
+      background-size: 200% 100%;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="toast-container" id="toastContainer"></div>
+  
+  <div class="container">
+    <header>
+      <h1>
+        <div class="logo">
+          <i class="material-icons">kitchen</i>
+        </div>
+        Smart Onion Storage
+      </h1>
+      
+      <div class="header-controls">
+        <div class="theme-toggle" id="themeToggle">
+          <i class="material-icons light-icon">light_mode</i>
+          <i class="material-icons dark-icon">dark_mode</i>
+        </div>
+        
+        <div class="ip-input-container">
+          <i class="material-icons">wifi</i>
+          <input id="ipInput" class="input" placeholder="ESP32 IP" />
+        </div>
+        
+        <button id="connectBtn" class="btn btn-primary">
+          <i class="material-icons">link</i>
+          Connect
+        </button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: dashboard -->
+      <div class="card">
+        <div class="status-bar">
+          <div>
+            <div class="text-muted">Location</div>
+            <div style="font-weight: 600; font-size: 18px;">Field Stack #1 — Prototype Box</div>
+            <div class="text-muted">Live readings from ESP32 sensors</div>
+          </div>
+          <div class="status-indicator">
+            <div id="healthLed" class="led disconnected"></div>
+            <div id="healthText">Disconnected</div>
+          </div>
+        </div>
+
+        <div class="gauges-container">
+          <div class="gauge">
+            <h3>Temperature</h3>
+            <div class="value" id="tempVal">-- °C</div>
+            <div class="gauge-info">Ideal: 2–8°C</div>
+          </div>
+          
+          <div class="gauge">
+            <h3>Humidity</h3>
+            <div class="value" id="humVal">-- %</div>
+            <div class="gauge-info">Target: 60–70%</div>
+          </div>
+          
+          <div class="gauge">
+            <h3>Fan Control</h3>
+            <div class="value" id="fanState">OFF</div>
+            <div class="fan-buttons">
+              <button id="fanOnBtn" class="btn btn-primary">
+                <i class="material-icons">play_arrow</i>
+              </button>
+              <button id="fanOffBtn" class="btn btn-secondary">
+                <i class="material-icons">stop</i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="historyChart"></canvas>
+        </div>
+
+        <footer>
+          <div class="refresh-indicator">
+            <div class="spinner"></div>
+            <span>Updating every <span id="refreshInterval">2</span>s</span>
+          </div>
+          <div>Built for SIH demo</div>
+        </footer>
+      </div>
+
+      <!-- Right: preview / info -->
+      <div>
+        <div class="storage-preview">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div class="text-muted">Storage Preview</div>
+              <div style="font-weight: 600; font-size: 18px;">Prototype Box</div>
+            </div>
+            <div class="onion-illustration">
+              <div class="onion"></div>
+              <div class="text-muted">Onions inside</div>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+            <div class="text-muted">Control Mode</div>
+            <div class="mode-buttons">
+              <button id="autoBtn" class="btn btn-secondary btn-mode active">
+                <i class="material-icons">auto_awesome</i>
+                Auto
+              </button>
+              <button id="manualBtn" class="btn btn-secondary btn-mode">
+                <i class="material-icons">touch_app</i>
+                Manual
+              </button>
+            </div>
+
+            <div class="status-update">
+              <div>
+                <div class="text-muted">Status</div>
+                <div id="statusLine" style="font-weight: 600;">Idle</div>
+              </div>
+              <div>
+                <div class="text-muted">Last update</div>
+                <div id="lastUpdate" class="text-muted">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card info-card">
+          <div class="text-muted">Demo Checklist</div>
+          <ul class="text-muted">
+            <li>ESP32 connected to same Wi-Fi as demo device</li>
+            <li>Replace IP in top field and click Connect</li>
+            <li>Show real-time graph and toggle fan</li>
+            <li>Demonstrate humidity drop when fan runs</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- Config ---------- */
+    let ESP32_IP = "";
+    const POLL_INTERVAL = 2000;
+    let pollTimer = null;
+    let currentTheme = "dark";
+
+    /* ---------- UI elements ---------- */
+    const ipInput = document.getElementById('ipInput');
+    const connectBtn = document.getElementById('connectBtn');
+    const tempVal = document.getElementById('tempVal');
+    const humVal = document.getElementById('humVal');
+    const fanOnBtn = document.getElementById('fanOnBtn');
+    const fanOffBtn = document.getElementById('fanOffBtn');
+    const fanStateEl = document.getElementById('fanState');
+    const healthLed = document.getElementById('healthLed');
+    const healthText = document.getElementById('healthText');
+    const statusLine = document.getElementById('statusLine');
+    const lastUpdateEl = document.getElementById('lastUpdate');
+    const themeToggle = document.getElementById('themeToggle');
+    const autoBtn = document.getElementById('autoBtn');
+    const manualBtn = document.getElementById('manualBtn');
+    const toastContainer = document.getElementById('toastContainer');
+
+    /* ---------- Theme Toggle ---------- */
+    themeToggle.addEventListener('click', () => {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      document.body.setAttribute('data-theme', currentTheme);
+      // Save preference to localStorage
+      localStorage.setItem('theme', currentTheme);
+    });
+
+    // Check for saved theme preference
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+      currentTheme = savedTheme;
+      document.body.setAttribute('data-theme', currentTheme);
+    }
+
+    /* ---------- Toast Notifications ---------- */
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      const icon = document.createElement('i');
+      icon.className = 'material-icons';
+      
+      if (type === 'error') {
+        icon.textContent = 'error';
+      } else if (type === 'success') {
+        icon.textContent = 'check_circle';
+      } else {
+        icon.textContent = 'info';
+      }
+      
+      toast.appendChild(icon);
+      toast.appendChild(document.createTextNode(message));
+      
+      toastContainer.appendChild(toast);
+      
+      // Remove toast after animation completes
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    /* ---------- Chart setup ---------- */
+    const ctx = document.getElementById('historyChart').getContext('2d');
+    const labels = [];
+    const tempData = [];
+    const humData = [];
+    
+    // Get chart colors based on theme
+    const getChartColors = () => {
+      return currentTheme === 'dark' ? {
+        text: '#cfeff6',
+        grid: 'rgba(255, 255, 255, 0.1)',
+        temp: 'rgba(6, 182, 212, 0.8)',
+        hum: 'rgba(139, 92, 246, 0.8)'
+      } : {
+        text: '#475569',
+        grid: 'rgba(0, 0, 0, 0.1)',
+        temp: 'rgba(6, 182, 212, 1)',
+        hum: 'rgba(139, 92, 246, 1)'
+      };
+    };
+    
+    const chartColors = getChartColors();
+    
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { 
+            label: 'Temperature (°C)', 
+            data: tempData, 
+            tension: 0.4, 
+            borderWidth: 3, 
+            pointRadius: 0, 
+            yAxisID: 'y',
+            borderColor: chartColors.temp,
+            backgroundColor: function(context) {
+              const chart = context.chart;
+              const {ctx, chartArea} = chart;
+              if (!chartArea) return null;
+              
+              const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+              gradient.addColorStop(0, currentTheme === 'dark' ? 'rgba(6, 182, 212, 0.1)' : 'rgba(6, 182, 212, 0.2)');
+              gradient.addColorStop(1, currentTheme === 'dark' ? 'rgba(6, 182, 212, 0.4)' : 'rgba(6, 182, 212, 0.6)');
+              return gradient;
+            },
+            fill: true
+          },
+          { 
+            label: 'Humidity (%)', 
+            data: humData, 
+            tension: 0.4, 
+            borderWidth: 3, 
+            pointRadius: 0, 
+            yAxisID: 'y1',
+            borderColor: chartColors.hum,
+            backgroundColor: function(context) {
+              const chart = context.chart;
+              const {ctx, chartArea} = chart;
+              if (!chartArea) return null;
+              
+              const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+              gradient.addColorStop(0, currentTheme === 'dark' ? 'rgba(139, 92, 246, 0.1)' : 'rgba(139, 92, 246, 0.2)');
+              gradient.addColorStop(1, currentTheme === 'dark' ? 'rgba(139, 92, 246, 0.4)' : 'rgba(139, 92, 246, 0.6)');
+              return gradient;
+            },
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: {
+            grid: { color: chartColors.grid },
+            ticks: { color: chartColors.text }
+          },
+          y: { 
+            type: 'linear', 
+            position: 'left', 
+            grid: { color: chartColors.grid },
+            ticks: { color: chartColors.text }
+          },
+          y1: { 
+            type: 'linear', 
+            position: 'right', 
+            grid: { display: false }, 
+            ticks: { color: chartColors.text }
+          }
+        },
+        plugins: {
+          legend: {
+            labels: { color: chartColors.text }
+          }
+        }
+      }
+    });
+
+    // Update chart colors when theme changes
+    function updateChartColors() {
+      const newColors = getChartColors();
+      
+      chart.data.datasets[0].borderColor = newColors.temp;
+      chart.data.datasets[1].borderColor = newColors.hum;
+      
+      chart.options.scales.x.grid.color = newColors.grid;
+      chart.options.scales.x.ticks.color = newColors.text;
+      chart.options.scales.y.grid.color = newColors.grid;
+      chart.options.scales.y.ticks.color = newColors.text;
+      chart.options.scales.y1.ticks.color = newColors.text;
+      chart.options.plugins.legend.labels.color = newColors.text;
+      
+      chart.update('none');
+    }
+
+    /* ---------- Networking ---------- */
+    async function fetchDataOnce() {
+      if (!ESP32_IP) return;
+      try {
+        const res = await fetch(`http://${ESP32_IP}/data`, {cache: 'no-store'});
+        if (!res.ok) throw new Error('Network error');
+        const j = await res.json();
+        handleNewData(j);
+        healthLed.className = 'led connected';
+        healthText.innerText = 'Connected';
+      } catch (e) {
+        console.error('Fetch error', e);
+        healthLed.className = 'led disconnected';
+        healthText.innerText = 'Disconnected';
+        statusLine.innerText = 'Unable to reach ESP32';
+        showToast('Connection failed. Check IP address.', 'error');
+      }
+    }
+
+    function handleNewData(d) {
+      const t = Number(d.temperature).toFixed(2);
+      const h = Number(d.humidity).toFixed(2);
+      const fan = d.fan;
+
+      // Add animation if values changed
+      if (tempVal.innerText !== '-- °C' && tempVal.innerText !== `${t} °C`) {
+        tempVal.classList.add('value-change');
+        setTimeout(() => tempVal.classList.remove('value-change'), 1000);
+      }
+      
+      if (humVal.innerText !== '-- %' && humVal.innerText !== `${h} %`) {
+        humVal.classList.add('value-change');
+        setTimeout(() => humVal.classList.remove('value-change'), 1000);
+      }
+
+      tempVal.innerText = `${t} °C`;
+      humVal.innerText = `${h} %`;
+      fanStateEl.innerText = fan ? 'ON' : 'OFF';
+      statusLine.innerText = fan ? 'Fan running' : 'Stable';
+      lastUpdateEl.innerText = new Date().toLocaleTimeString();
+
+      // Push to chart (limit points)
+      const now = new Date().toLocaleTimeString();
+      labels.push(now);
+      tempData.push(t);
+      humData.push(h);
+      if (labels.length > 30) { 
+        labels.shift(); 
+        tempData.shift(); 
+        humData.shift(); 
+      }
+      chart.update();
+    }
+
+    /* ---------- Control functions ---------- */
+    async function sendFanCommand(cmd) {
+      if (!ESP32_IP) { 
+        showToast('Set ESP32 IP and Connect first', 'error');
+        return; 
+      }
+      const url = `http://${ESP32_IP}/${cmd}`;
+      try {
+        await fetch(url, {method: 'POST'});
+        showToast(`Fan turned ${cmd === 'fanOn' ? 'ON' : 'OFF'}`, 'success');
+        setTimeout(fetchDataOnce, 300);
+      } catch (e) {
+        console.error('Control error', e);
+        showToast('Failed to send command to ESP32', 'error');
+      }
+    }
+
+    /* ---------- UI events ---------- */
+    connectBtn.addEventListener('click', () => {
+      ESP32_IP = ipInput.value.trim();
+      if (!ESP32_IP) { 
+        showToast('Enter ESP32 IP address', 'error');
+        return; 
+      }
+      
+      // Start polling
+      if (pollTimer) clearInterval(pollTimer);
+      fetchDataOnce();
+      pollTimer = setInterval(fetchDataOnce, POLL_INTERVAL);
+      statusLine.innerText = 'Connecting...';
+      showToast(`Connecting to ${ESP32_IP}`, 'info');
+    });
+
+    fanOnBtn.addEventListener('click', () => sendFanCommand('fanOn'));
+    fanOffBtn.addEventListener('click', () => sendFanCommand('fanOff'));
+
+    /* ---------- Mode switching ---------- */
+    autoBtn.addEventListener('click', () => {
+      autoBtn.classList.add('active');
+      manualBtn.classList.remove('active');
+      statusLine.innerText = 'Auto mode active';
+      showToast('Auto mode enabled', 'info');
+    });
+    
+    manualBtn.addEventListener('click', () => {
+      manualBtn.classList.add('active');
+      autoBtn.classList.remove('active');
+      statusLine.innerText = 'Manual mode active';
+      showToast('Manual mode enabled', 'info');
+    });
+
+    /* ---------- Theme change observer ---------- */
+    const observer = new MutationObserver(function(mutations) {
+      mutations.forEach(function(mutation) {
+        if (mutation.attributeName === 'data-theme') {
+          updateChartColors();
+        }
+      });
+    });
+    
+    observer.observe(document.body, { attributes: true });
+
+    /* ---------- Initialize with sample data for demo ---------- */
+    // This would be removed in production
+    function initializeDemoData() {
+      // Add some initial data points to the chart
+      const now = new Date();
+      for (let i = 10; i > 0; i--) {
+        const time = new Date(now - i * 2000);
+        labels.push(time.toLocaleTimeString());
+        tempData.push((Math.random() * 5 + 3).toFixed(2));
+        humData.push((Math.random() * 10 + 60).toFixed(2));
+      }
+      chart.update();
+    }
+    
+    initializeDemoData();
+  </script>
+</body>
+</html>
